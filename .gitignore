@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Banco gerado pelo banco.py (recrie com: python banco.py)
+iris.db
+
+# Editor / sistema
+.vscode/
+.DS_Store
+Thumbs.db

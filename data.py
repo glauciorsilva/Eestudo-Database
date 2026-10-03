@@ -1,58 +1,87 @@
-import kagglehub as kh
-from kagglehub import KaggleDatasetAdapter
-import os
+"""
+Etapa 1 — Limpeza do dataset Iris.
+
+Lê o Iris.csv original, verifica a qualidade dos dados, corrige o que for
+preciso e salva o resultado em Iris_limpo.csv.
+
+Para baixar o dataset de novo pelo Kaggle (opcional):
+    import kagglehub
+    path = kagglehub.dataset_download("uciml/iris")
+"""
+
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
 
-# path = kh.dataset_download("uciml/iris")
+PASTA = Path(__file__).resolve().parent
+ARQUIVO_ORIGINAL = PASTA / "Iris.csv"
+ARQUIVO_LIMPO = PASTA / "Iris_limpo.csv"
 
-# print("Path to dataset files:", path)
+df = pd.read_csv(ARQUIVO_ORIGINAL)
 
-df = pd.read_csv("Iris.csv")
+# ---------------------------------------------------------------------------
+# 1. Apresentação do dataset
+# ---------------------------------------------------------------------------
+print(f"Esse documento possui {df.shape[0]} linhas e {df.shape[1]} colunas.\n")
+print(df.head(), "\n")
+print("Tipos de cada coluna:")
+print(df.dtypes, "\n")
 
-# Apresentação do dataset
-print("Esse documento possui:", df.shape[0],
-      "linhas e", df.shape[1], "colunas.\n")
-print(df.head())
-print("\nA quantidade de linhas duplicadas é:", df.duplicated().sum(), "\n")
-print("A quantidade de colunas duplicadas é:", df.T.duplicated().sum(), "\n")
-print("A quantidade de dados ausentes é:", df.isna().sum(), "\n")
-print("A quantidade de valores nulos é:", df.isnull().sum().sum(), "\n")
+# ---------------------------------------------------------------------------
+# 2. Diagnóstico de qualidade
+#    (isna() e isnull() são a mesma coisa no pandas, basta usar um)
+# ---------------------------------------------------------------------------
+print("Linhas duplicadas (contando o Id):", df.duplicated().sum())
+print("Colunas duplicadas:", df.T.duplicated().sum())
+print("Valores ausentes por coluna:")
+print(df.isna().sum(), "\n")
 
-# Limpeza de daddos
+# ---------------------------------------------------------------------------
+# 3. Limpeza
+# ---------------------------------------------------------------------------
 
-if "Id" or "id" in df.columns:
-    df.drop(columns=["Id"], inplace=True)
-    print("Coluna 'Id' removida com sucesso.\n")
+# 3.1 Remove a coluna Id: ela é só um contador e esconde duplicatas,
+#     porque duas linhas iguais com Ids diferentes não parecem repetidas.
+colunas_id = [c for c in df.columns if c.lower() == "id"]
+if colunas_id:
+    df = df.drop(columns=colunas_id)
+    print(f"Coluna(s) {colunas_id} removida(s).")
 
-if df.duplicated().sum() > 0:
-    df.drop_duplicates(inplace=True)
-    print("Linhas duplicadas removidas com sucesso.\n")
+# 3.2 Sem o Id, as duplicatas reais aparecem
+duplicadas = df.duplicated().sum()
+if duplicadas > 0:
+    df = df.drop_duplicates().reset_index(drop=True)
+    print(f"{duplicadas} linha(s) duplicada(s) removida(s).")
 
-"""if df.isna().sum().sum() > 0:
-    df.dropna(inplace=True)
-    print("Valores ausentes removidos com sucesso.\n")
-    OS VALORES AUSENTES SERÃO PREENCHIDOS COM A MÉDIA DA COLUNA, POIS O DATASET POSSUI POUCOS DADOS AUSENTES."""
+# 3.3 Valores ausentes: nas colunas numéricas, preenche com a mediana
+#     (perde menos dados que apagar a linha); se faltar a espécie, apaga.
+colunas_numericas = df.select_dtypes(include="number").columns
+ausentes = df[colunas_numericas].isna().sum().sum()
+if ausentes > 0:
+    df[colunas_numericas] = df[colunas_numericas].fillna(
+        df[colunas_numericas].median())
+    print(f"{ausentes} valor(es) numérico(s) ausente(s) preenchido(s) com a mediana.")
 
+if df["Species"].isna().any():
+    df = df.dropna(subset=["Species"])
+    print("Linhas sem espécie removidas.")
 
-if df.isnull().sum().sum() > 0:
-    df.dropna(inplace=True)
-    print("Valores nulos removidos com sucesso.\n")
+# 3.4 Padroniza tipos
+df[colunas_numericas] = df[colunas_numericas].astype(float)
+df["Species"] = df["Species"].str.strip()
 
-# Organizando o dataset
+# 3.5 Validação: medidas de flor não podem ser zero nem negativas
+invalidas = (df[colunas_numericas] <= 0).any(axis=1).sum()
+print(f"Linhas com medidas inválidas (<= 0): {invalidas}")
 
-if "Especies" in df.columns:
-    df.rename(columns={"Species": "species"}, inplace=True)
-    print("Coluna 'Species' renomeada para 'species' com sucesso.\n")
+# ---------------------------------------------------------------------------
+# 4. Resultado
+# ---------------------------------------------------------------------------
+df.to_csv(ARQUIVO_LIMPO, index=False)
 
-columns_number = df.select_dtypes(include=['number']).columns
-for column in columns_number:
-    df[column] = df[column].astype(float)
-    print(f"Coluna '{column}' convertida para float com sucesso.\n")
-
-df[columns_number] = df[columns_number].fillna(df[columns_number].median())
-
-# Salvando o dataset limpo em um novo arquivo CSV
-df.to_csv("Iris_limpo.csv", index=False)
-print(f"\nResumo das colunas nemericas:\n{df.describe()}\n")
-print("Dataset limpo salvo em 'Iris_limpo.csv' com sucesso.")
+print(f"\nDataset final: {df.shape[0]} linhas e {df.shape[1]} colunas.")
+print("\nQuantidade por espécie:")
+print(df["Species"].value_counts(), "\n")
+print("Resumo das colunas numéricas:")
+print(df.describe().round(2), "\n")
+print(f"Dataset limpo salvo em '{ARQUIVO_LIMPO.name}'.")
