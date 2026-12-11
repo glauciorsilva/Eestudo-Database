@@ -1,4 +1,13 @@
-# Estudo em Banco de Dados — Dataset Iris
+# Estudo em Banco de Dados
+
+| Projeto | Pasta | Ferramentas |
+|---|---|---|
+| Dataset Iris: do CSV ao banco, com análise e gráficos | raiz do repositório | Python, pandas, SQLite |
+| Benefícios concedidos do INSS (dados abertos) | [`inss/`](inss/) | Excel, MySQL Workbench |
+
+---
+
+## Dataset Iris
 
 Projeto de estudo que leva um dataset do arquivo CSV até um banco de dados
 relacional, passando por limpeza, modelagem, consultas SQL e análise com gráficos.
@@ -63,5 +72,5 @@ recusa medidas inválidas.
 ## Próximos passos
 
 - [ ] Treinar um classificador simples (ex.: `scikit-learn`, árvore de decisão) para prever a espécie
-- [ ] Repetir o fluxo com um dataset maior e mais "sujo"
+- [x] Repetir o fluxo com um dataset maior e mais "sujo" → [`inss/`](inss/) (749 mil benefícios do INSS no MySQL)
 - [ ] Migrar o banco para PostgreSQL ou Supabase

@@ -1,0 +1,6 @@
+# Dados brutos grandes (baixe de novo no portal do INSS)
+dados_brutos/
+*.xlsx
+# Backups completos do banco
+*.dump
+backup_*.sql

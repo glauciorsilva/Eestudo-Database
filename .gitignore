@@ -11,3 +11,7 @@ iris.db
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Projeto INSS: dados brutos grandes ficam só no computador
+inss/dados_brutos/
+*.xlsx
